@@ -169,7 +169,7 @@ tr.row:hover td{background:var(--zone)}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PH=(f,c)=>({f:'photos/'+f+'.jpg',t:'thumbs/'+f+'.jpg',c});
+const PH=(f,c)=>({f:f+'.jpg',t:f+'.jpg',c});
 /* heights (ft): pad top, moat lanes, water legs & oil loads, oil legs, water/bottoms lines, BP leg, tank-top headers */
 const PAD=1.16, YM=2.3, Y=2.1, YLO=1.95, YO=3.25, YL=1.3, YB=4.0, YP=PAD+3.0, T=PAD+16.6;
 const WELL={L1:'Lilly 1H',N1:'NSPU 1H',L2:'Lilly 2H',L3:'Lilly 3S'};

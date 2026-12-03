@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lilly Pad Model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering facility model for a resume and a redesign review
+   IDEA an equipment datasheet wrapped around a live 3D model of the battery, current vs redesign
+   PICTURE the full tank battery in 3D: dike, 13 tanks, 4 separators with dump legs, pumps, compressor, wells, every line
+   COLOUR cobalt title strip, white panels, black ink, pale cobalt zones; night navy
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT laptop: strip, then model (left) beside a spec panel (right); phone: strip, model, panel, tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#4a5163,#9aa3ba);--line:light-dark(#d6dbea,#232a40);--zone:light-dark(#eef2ff,#121933);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--sky:light-dark(#dfe7f2,#0e1528)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.gut{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.strip{background:var(--co);color:#fff;padding-block:18px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.strip h1{font-size:clamp(28px,3.4vw,42px);font-weight:600}
+.strip p{margin:6px 0 0;color:#dbe3ff;font-size:14px}
+.seg{display:flex;border:1px solid #ffffff70;border-radius:8px;overflow:hidden}
+.seg button{font:500 14px Inter,sans-serif;padding:9px 16px;border:0;background:transparent;color:#fff;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--co)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;border-bottom:1px solid var(--line)}
+.view{position:relative;height:clamp(480px,76vh,840px);background:var(--sky);overflow:hidden;touch-action:none}
+.view canvas{display:block}
+.l2d{position:absolute;inset:0;pointer-events:none}
+.lbl{font:600 11.5px Inter,sans-serif;color:#0b0d12;background:#ffffffe6;border:1px solid #0b0d1222;padding:1px 6px;border-radius:4px;white-space:nowrap;transform:translateY(-10px)}
+.lbl.w{background:#1240e0;color:#fff;border-color:#1240e0}
+.lbl.c{background:#ffb000;color:#0b0d12;border-color:#ffb000}
+.lbl.f{background:transparent;border:0;color:#0b0d12;font-weight:500;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.tools{position:absolute;top:12px;left:12px;right:70px;display:flex;flex-wrap:wrap;gap:6px}
+.tb{font:500 13px Inter,sans-serif;padding:7px 11px;min-height:36px;border-radius:7px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);color:var(--ink);cursor:pointer}
+.tb:hover{border-color:var(--co2)}
+.tb[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.tb:focus-visible,.seg button:focus-visible,.th:focus-visible,.chg button:focus-visible{outline:2px solid #ffb000;outline-offset:2px}
+.sep{width:1px;background:var(--line);margin:4px 2px}
+.compass{position:absolute;top:12px;right:12px;width:46px;height:46px;border-radius:50%;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);display:grid;place-items:center}
+.compass svg{width:34px;height:34px}
+.legend{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:min(600px,calc(100% - 24px));background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.hint{position:absolute;right:12px;bottom:12px;font-size:12.5px;color:var(--mut);background:color-mix(in srgb,var(--bg) 92%,transparent);padding:4px 8px;border-radius:6px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px;padding:16px;text-align:center}
+.panel{border-left:1px solid var(--line);padding:20px 20px 24px;max-height:clamp(480px,76vh,840px);overflow:auto}
+.panel .k{color:var(--co2);font-weight:600;font-size:13px;margin:0 0 6px}
+.panel h2{font-size:30px;font-weight:600}
+.panel p{margin:10px 0 0}
+.back{font:500 13px Inter,sans-serif;background:none;border:0;color:var(--co2);padding:0;margin-bottom:12px;cursor:pointer;min-height:28px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:16px}
+.stats div{background:var(--zone);padding:10px 12px}
+.stats b{display:block;font:600 24px "Space Grotesk",sans-serif;letter-spacing:-.02em}
+.stats span{font-size:12.5px;color:var(--mut)}
+.chg{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;counter-reset:c}
+.chg li{counter-increment:c;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;background:var(--zone);border-radius:8px;padding:10px 12px}
+.chg li::before{content:counter(c);font:600 15px "Space Grotesk",sans-serif;width:26px;height:26px;border-radius:50%;background:#ffb000;color:#0b0d12;display:grid;place-items:center}
+.chg b{display:block;font-weight:600}
+.chg span{font-size:13.5px;color:var(--mut)}
+.chg button{font:500 13px Inter,sans-serif;background:none;border:0;color:var(--co2);padding:4px 0 0;cursor:pointer;text-align:left}
+.vh{margin:18px 0 0;font:600 16px "Space Grotesk",sans-serif}
+.vl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:6px;margin-top:8px}
+.vb{display:flex;align-items:center;gap:8px;font:500 13.5px Inter,sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+.vb i{width:12px;height:12px;border-radius:50%;background:#d33a2c;flex:none}
+.vb[aria-pressed=true] i{background:#1fa34a}
+.vb span{color:var(--mut);margin-left:auto;font-size:12.5px}
+.vb:focus-visible{outline:2px solid #ffb000;outline-offset:2px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 14px;margin:16px 0 0;font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+dt{color:var(--mut)}
+dd{margin:0;font-weight:500}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.th{padding:0;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--zone);cursor:zoom-in;text-align:left;color:var(--ink)}
+.th img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.th span{display:block;font-size:12.5px;padding:5px 8px}
+.none{margin-top:16px;padding:12px;background:var(--zone);border-radius:8px;font-size:13.5px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut)}
+.below{padding-block:32px 48px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px}
+.below h3{font-size:22px;font-weight:600;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;border-bottom:1px solid var(--ink);padding:6px 10px 6px 0}
+td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--zone)}
+.calc{background:var(--zone);border-radius:10px;padding:16px 18px}
+.calc dl{border-top:0;padding-top:0;margin-top:0}
+.calc .big{font:600 40px "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:14px 0 2px}
+.lb{position:fixed;inset:0;background:#05070ee8;display:grid;grid-template-rows:minmax(0,1fr) auto;z-index:10;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
+.lb img{max-width:100%;max-height:100%;margin:auto;object-fit:contain;align-self:center;justify-self:center}
+.lb .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;padding-top:12px}
+.lb button{font:500 14px Inter,sans-serif;background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:7px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);max-height:none}.view{height:clamp(380px,62svh,620px)}.below{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.legend{font-size:11.5px;gap:2px 8px;padding:6px 8px}.hint{display:none}.tools{right:64px}.tb{padding:6px 9px;font-size:12.5px}table{font-size:13px}th,td{padding:6px 6px 6px 0}}
+</style>
+</head>
+<body>
+
+
+<header class="strip gut">
+  <div>
+    <h1>Lilly Pad 3D Model</h1>
+    <p>Lilly 1/2/3 &amp; NSPU 1 tank battery · Silver Creek Oil &amp; Gas · Grayson County, TX</p>
+  </div>
+  <div class="seg" role="group" aria-label="Layout">
+    <button id="lyCur" aria-pressed="true">Old site</button>
+    <button id="lyNew" aria-pressed="false">Redesign</button>
+  </div>
+</header>
+
+<section class="stage">
+  <div class="view" id="view">
+    <div class="load" id="load">Loading 3D model…</div>
+    <div class="tools">
+      <button class="tb" data-v="iso" aria-pressed="true">3D</button>
+      <button class="tb" data-v="plan" aria-pressed="false">Plan</button>
+      <button class="tb" data-v="moat" aria-pressed="false">Moat</button>
+      <button class="tb" data-v="wells" aria-pressed="false">Wells</button>
+      <span class="sep"></span>
+      <button class="tb" id="tFlow" aria-pressed="true">Flow colors</button>
+      <button class="tb" id="tLbl" aria-pressed="true">Labels</button>
+      <button class="tb" id="tAnim" aria-pressed="true">Motion</button>
+    </div>
+    <div class="compass" title="North"><svg viewBox="0 0 34 34" id="cmp"><path d="M17 3l5 14h-10z" fill="#e5484d"/><path d="M17 31l-5-14h10z" fill="currentColor" opacity=".35"/><text x="17" y="12.5" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" font-family="Inter">N</text></svg></div>
+    <div class="legend" id="legend"></div>
+    <div class="hint">Drag to orbit · scroll to zoom · click equipment or valves</div>
+  </div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</section>
+
+<section class="below gut">
+  <div>
+    <h3>Equipment inventory</h3>
+    <div class="scroll"><table id="inv"><thead><tr><th>Tag</th><th>Type</th><th>Size</th><th style="text-align:right">Capacity</th><th>Serves</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div>
+    <h3>Secondary containment</h3>
+    <div class="calc">
+      <dl>
+        <dt>Dike (L × W)</dt><dd>155 × 75 ft = 11,625 ft²</dd>
+        <dt>Tank pad</dt><dd>135 × 55 × 1.16 ft</dd>
+        <dt>Tank area, less largest</dt><dd>1,470 ft²</dd>
+        <dt>Available dike area</dt><dd>10,155 ft²</dd>
+        <dt>Largest tank</dt><dd>300 bbl = 1,685 ft³</dd>
+        <dt>25-yr, 24-hr rainfall</dt><dd>7.5 in</dd>
+      </dl>
+      <div class="big">1.73 ft</div>
+      <div class="note">Minimum berm height (21 in) as stated in the SPCC plan, Altamira-US, PE-sealed Jan 2023.</div>
+    </div>
+    <p class="note" style="margin-top:14px">Layout and connections follow the site diagrams. Spacing is scaled to the SPCC dimensions (155 × 75 ft dike, 12 × 15 ft tanks). Well and heater treater positions are approximate, from the SPCC figure and coordinates.</p>
+  </div>
+</section>
+
+<div class="lb" id="lb" hidden>
+  <img id="lbImg" alt="">
+  <div class="bar"><button id="lbPrev" aria-label="Previous photo">‹</button><span id="lbCap"></span><span><button id="lbNext" aria-label="Next photo">›</button> <button id="lbX">Close</button></span></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PH=(f,c)=>({f:'photos/'+f+'.jpg',t:'thumbs/'+f+'.jpg',c});
+/* heights (ft): pad top, moat lanes, water legs & oil loads, oil legs, water/bottoms lines, BP leg, tank-top headers */
+const PAD=1.16, YM=2.3, Y=2.1, YLO=1.95, YO=3.25, YL=1.3, YB=4.0, YP=PAD+3.0, T=PAD+16.6;
+const WELL={L1:'Lilly 1H',N1:'NSPU 1H',L2:'Lilly 2H',L3:'Lilly 3S'};
+let LAY='cur';
+const WTS=[['L1 WT',48.7],['N1 WT2',66.3],['N1 WT1',83.9],['L2 WT',101.5],['L3 WT',119.1]];
+const VST={cur:Object.fromEntries(WTS.map(([n])=>[n,true])),new:Object.fromEntries(WTS.map(([n])=>[n,n==='L3 WT']))};
+let applyValve=()=>{},curSel=null;
+
+/* ---------- site data (feet; x east, z south; dike NW corner = 0,0) ---------- */
+const ROWS=[31.1,48.7,66.3,83.9,101.5,119.1,136.7], OTX=57.4, WTX=38.9;
+const EAST=['L1 OT1','L1 OT2','N1 OT1','N1 OT2','L2 OT1','L2 OT2','L3 OT1'];
+const WEST=[null,'L1 WT','N1 WT2','N1 WT1','L2 WT','L3 WT','L3 OT2'];
+const EQ=[];
+const tankEq=(id,x,z)=>{const oil=id.includes('OT'),g=id.slice(0,2);
+  const e={id,x,z,cat:'tank',oil,kind:oil?'Oil storage tank':'Produced water tank',type:oil?'Oil tank':'Water tank',size:'12 × 15 ft',cap:'300 bbl',serves:WELL[g],
+  desc:oil?`Steel oil tank in the ${g} set. The ${g} oil leg comes up and across the tank tops to fill it. Load-out valve on the front, bottoms line on the back to BP1, equalizers to the tanks beside it.`
+          :`Fiberglass produced-water tank. Water legs feed the header across the water-tank tops. Back valve on the water load line or hose, front valve on the BP leg, spillover equalizers up the row.`,
+  specs:[['Size','12 ft dia × 15 ft'],['Capacity','300 bbl'],['Material',oil?'Steel':'Fiberglass'],['Set',`${g} · ${WELL[g]}`]],photos:[]};
+  if(!oil)e.descNew='In the redesign, all water legs produce into L3 WT instead, and the water-tank equalizers get valves.';
+  if(id==='L3 WT')e.descNew='Redesign: the catch tank. Every separator water leg produces into L3 WT, so any oil carryover floats and stays here. The Z-leg pulls water off the bottom and spills it into L2 WT.';
+  if(id==='L2 WT')e.descNew='Redesign: the clean-water tank, fed only by the Z-leg off the bottom of L3 WT.';
+  EQ.push(e)};
+EAST.forEach((id,i)=>tankEq(id,OTX,ROWS[i]));
+WEST.forEach((id,i)=>id&&tankEq(id,id==='L3 OT2'?38.6:WTX,ROWS[i]));
+const OTV=[...EAST.map((n,i)=>[n,OTX,ROWS[i]]),['L3 OT2',38.6,136.7]];OTV.forEach(([n])=>{VST.cur[n]=true;VST.new[n]=true});
+const SEPS=[
+ {id:'L1 SEP',g:'L1',z:32.3,photos:[PH('image6','Front'),PH('image4','Back'),PH('image7','Right side'),PH('image5','Left side')]},
+ {id:'N1 SEP',g:'N1',z:61.2,photos:[PH('image10','Front'),PH('image11','Back'),PH('image9','Right side'),PH('image8','Left side'),PH('image12','Serial plate')]},
+ {id:'L2 SEP',g:'L2',z:102,photos:[PH('image17','Front'),PH('image14','Back'),PH('image13','Right side'),PH('image16','Left side'),PH('image15','Serial plate')]},
+ {id:'L3 SEP',g:'L3',z:135.9,photos:[PH('image21','Front'),PH('image19','Back'),PH('image20','Right side'),PH('image18','Left side'),PH('image26','Line layout 1'),PH('image25','Line layout 2'),PH('image24','Line layout 3'),PH('image23','Line layout 4'),PH('image22','Line layout 5')]}];
+const OTS={L1:'L1 OT1 and L1 OT2',N1:'N1 OT1 and N1 OT2',L2:'L2 OT1 and L2 OT2',L3:'L3 OT2, then across to L3 OT1'};
+SEPS.forEach(s=>EQ.push({id:s.id,x:19.4,z:s.z,g:s.g,cat:'sep',kind:'Horizontal separator',type:'Separator',size:'6 × 10 ft',cap:'50 bbl',serves:WELL[s.g],
+  desc:`Separator for ${WELL[s.g]}. The oil leg and water leg (the hourglass dump valves on the ${s.g==='L3'?'south':'north'} head) dump on their floats. Oil goes up to the top of ${OTS[s.g]}. Water runs under the oil and bottoms lines to the water-tank header. Gas leaves the top and runs in the moat beside the production lines to its meter.`,
+  descNew:`Redesign: the production line now comes in from outside the dike, so only the gas line stays in the moat. The water leg produces into L3 WT.`,
+  specs:[['Size','6 ft × 10 ft, horizontal'],['Capacity','50 bbl'],['Well',WELL[s.g]],['Dump legs','Oil leg + water leg, float and dump valve on each'],['Kimray valves','2 (K) on the gas outlet run'],['Oil to',OTS[s.g]]],photos:s.photos}));
+EQ.push(
+ {id:'TP1',x:19,z:83.6,cat:'pump',kind:'Water transfer pump',type:'Transfer pump',size:'Skid',cap:'—',serves:'SWD',desc:'Pulls from the water load line on the back of N1 WT1 and N1 WT2, which the hose ties to L2 WT and L1 WT. Discharges to the SWD riser.',specs:[['Suction','N1 WT1 / N1 WT2 load line'],['Discharge','SWD riser']],photos:[PH('image27','View 1'),PH('image28','View 2')]},
+ {id:'TP2',x:18.8,z:118.3,cat:'pump',kind:'Water transfer pump',type:'Transfer pump',size:'Skid',cap:'—',serves:'SWD',desc:'Pulls from the water load line on the back of L2 WT and L3 WT. Discharges to the SWD riser.',specs:[['Suction','L2 WT / L3 WT load line'],['Discharge','SWD riser']],photos:[PH('image29','View 1'),PH('image30','View 2')]},
+ {id:'BP1',x:59.8,z:11.5,cat:'bp',kind:'Pump skid on bottoms line',type:'Pump skid',size:'Skid',cap:'—',serves:'All tanks',desc:'On the bottoms line along the back of every oil tank. Its line west ties into the BP leg, so BP1 and BP2 reach the oil tanks and the water tanks.',specs:[['Lines','Bottoms line (oil tank backs), BP leg'],['Containment','Drip pan']],photos:[PH('image38','Front'),PH('image36','Back'),PH('image35','Right side'),PH('image37','Left side'),PH('image39','Bottoms line')]},
+ {id:'BP2',x:28.6,z:87.8,cat:'bp',kind:'Pump skid on BP leg',type:'Pump skid',size:'Skid',cap:'—',serves:'All tanks',desc:'On the BP leg along the front of the water tanks, tied through to BP1 and the bottoms line.',specs:[['Lines','BP leg (water tank fronts), bottoms line'],['Containment','Drip pan']],photos:[PH('image40','View 1'),PH('image41','View 2')]},
+ {id:'L2 Comp',x:-14.2,z:11.5,cat:'comp',kind:'Gas compressor',type:'Compressor',size:'≈ 13 × 20 ft skid',cap:'—',serves:'L2 gas line',desc:'Compressor on the L2 gas line, with AXH air cooler and a lube oil tank in its own catch basin.',specs:[['Cooler','AXH air cooler'],['Engine oil','Chevron HDAX 3200, tank in catch basin']],photos:[PH('image31','Compressor skid'),PH('image32','Cooler nameplate'),PH('image33','Engine oil tank'),PH('image34','Oil label')]},
+ {id:'L2 Gas',x:-4.5,z:8,cat:'meter',kind:'Gas buyback meter',type:'Buyback meter',size:'1 run',cap:'—',serves:'Lilly 2H plunger',desc:'The Lilly 2 gas line. Meters gas bought back off the sales line and sends it to the Lilly 2H plunger system.',specs:[['Service','Buyback gas'],['Feeds','Lilly 2H plunger system']],photos:[]},
+ {id:'Meters',x:21,z:4.6,cat:'meter',kind:'Gas meter runs',type:'Meter runs',size:'4 runs',cap:'—',serves:'All four wells',desc:'One gas meter run per separator, sitting in the north moat. The gas lines come up the west moat behind the production lines, turn across to their meters, and run out of the moat to the gas sales line.',specs:[['Runs','4 (L1, N1, L2, L3)'],['Outlet','Gas sales line']],photos:[PH('image42','Meter runs'),PH('image43','Header'),PH('image44','Solar unit')]},
+ {id:'Load lines',x:-3,z:111,cat:'load',kind:'Truck load-out',type:'Load lines',size:'3 pairs',cap:'—',serves:'Hauling',desc:'Oil load lines run from the front valves of the oil tanks out past the berm to the truck connections. On the water side, one load line ties N1 WT1 and N1 WT2, another ties L2 WT and L3 WT. A hose off the back of L2 WT connects to the N1 load line, with a branch to L1 WT.',specs:[['Oil','3 lines to truck connections'],['Water','N1 WT1 + N1 WT2 · L2 WT + L3 WT'],['Hose','L2 WT → N1 load line → L1 WT']],photos:[PH('image1','Lilly 2 & 3'),PH('image2','NSPU 1'),PH('image3','Lilly 1')]},
+ {id:'HT',x:19.4,z:165,cat:'ht',kind:'Heater treater',type:'Heater treater',size:'4 × 20 ft',cap:'45 bbl',serves:'HT line',desc:'Heater treater outside containment on the HT line. Size and location from SPCC Figure A-1 (2022).',specs:[['Size','4 ft × 20 ft'],['Capacity','45 bbl'],['Source','SPCC #13']],photos:[]});
+const WELLS=[{id:'NSPU 1H',x:-130,g:'N1',lat:'N33.75905',lon:'W96.87092'},{id:'Lilly 2H',x:-106,g:'L2',lat:'N33.75905',lon:'W96.87086'},{id:'Lilly 1H',x:-87,g:'L1',lat:'N33.75904',lon:'W96.87078'},{id:'Lilly 3S',x:-56,g:'L3',lat:'N33.75904',lon:'W96.87071'}];
+WELLS.forEach(w=>EQ.push({id:w.id,x:w.x,z:118,cat:'well',kind:'Pumping well',type:'Well',size:'Beam pump',cap:'—',serves:w.g+' SEP',desc:`Rod-pumped well. Its production line runs in the moat to the ${w.g} separator.`,descNew:`Redesign: the production line to the ${w.g} separator runs outside the dike instead of in the moat.`,specs:[['Surface location',`${w.lat}, ${w.lon}`],['Flows to',w.g+' SEP'],['Source','SPCC Figure A-1']],photos:[]}));
+const byId=Object.fromEntries(EQ.map(e=>[e.id,e]));
+
+/* ---------- flow types ---------- */
+const FLOW={prod:{n:'Production',c:'#8a4fd8'},gas:{n:'Gas',c:'#e5484d'},oil:{n:'Oil',c:'#e29a0b'},water:{n:'Water',c:'#1e7fd8'},load:{n:'Load / water lines',c:'#6b7380'},hose:{n:'Water-tank hose',c:'#c9ced6'},bp:{n:'BP / bottoms',c:'#9b7a4b'},eq:{n:'Spillover equalizers',c:'#33415c'},swd:{n:'To SWD',c:'#13a3b5'}};
+$('#legend').innerHTML=Object.values(FLOW).map(f=>`<span><i style="background:${f.c}"></i>${f.n}</span>`).join('');
+
+/* ---------- panel ---------- */
+const panel=$('#panel');
+const vbtn=n=>{const o=VST[LAY][n];return `<button class="vb" data-vv="${n}" aria-pressed="${o}"><i></i>${n}<span>${o?'Open':'Shut'}</span></button>`};
+const valveHtml=(only)=>only?`<p class="vh">Inlet valve</p><div class="vl">${vbtn(only)}</div>`:`<p class="vh">Water-tank inlet valves</p><p class="note" style="margin-top:4px">On the header drop at the top of each tank. Click one here or in the model.</p><div class="vl">${WTS.map(([n])=>vbtn(n)).join('')}</div><p class="vh">Oil-tank inlet valves</p><div class="vl">${OTV.map(([n])=>vbtn(n)).join('')}</div>`;
+function wireValves(){panel.querySelectorAll('[data-vv]').forEach(b=>b.onclick=()=>toggleValve(b.dataset.vv))}
+function toggleValve(n){VST[LAY][n]=!VST[LAY][n];applyValve(n);curSel?show(curSel):overview()}
+const CHANGES=[
+ {t:'Production lines out of the moat',d:'All four production lines are pulled out in front of the moat, outside the dike. The gas lines stay where they are, so the moat is no longer double-stacked.',go:'moat'},
+ {t:'Z-leg from L3 WT to L2 WT',d:'Pulls water off the bottom of L3 WT, rises to set the level, then spills into L2 WT, so any oil stays behind in L3.',sel:'L3 WT'},
+ {t:'All water produces into L3 WT',d:'The inlet valves on top of L1 WT, both N1 WTs and L2 WT are shut, so every water leg drops into L3 WT through the header. Click any valve to open or shut it.',sel:'L3 WT'},
+ {t:'L3 WT becomes the catch tank',d:'It takes all the water and catches any oil carryover. L2 WT gets the cleaner water off the Z-leg. The water-tank equalizers get valves (blue on the diagram).',sel:'L3 WT'},
+ {t:'Liner around the edges',d:'A 36 ft wide liner goes in around the edges of the containment, shown in black over the berm and moat.',go:'iso'}];
+function overview(){
+  curSel=null;
+  if(LAY==='new'){
+    panel.innerHTML=`<p class="k">Redesign</p><h2>What changes</h2><p>Same equipment and tanks. The changes clear the cramped moat and give the water side a catch tank feeding a clean-water tank, with a liner around the edges.</p>
+    <ol class="chg">${CHANGES.map((c,i)=>`<li><div><b>${esc(c.t)}</b><span>${esc(c.d)}</span><br><button data-c="${i}">Show in model →</button></div></li>`).join('')}</ol>
+    ${valveHtml()}
+    <p class="note" style="margin-top:14px">Switch back to Old site at the top to compare from the same camera angle.</p>`;wireValves();
+    panel.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=CHANGES[+b.dataset.c];if(c.go)goView(c.go);if(c.sel)select(c.sel)});
+    return;
+  }
+  panel.innerHTML=`<p class="k">Old site</p><h2>Lilly 1/2/3 &amp; NSPU 1</h2>
+  <p>Four rod-pumped wells flow to four separators inside a bermed tank battery. The production lines and gas lines are stacked side by side in the moat along the west berm, which is why the site is so cramped.</p>
+  <div class="stats"><div><b>4</b><span>wells &amp; separators</span></div><div><b>2,400 bbl</b><span>oil storage, 8 tanks</span></div><div><b>1,500 bbl</b><span>water storage, 5 tanks</span></div><div><b>155 × 75 ft</b><span>containment dike</span></div></div>
+  ${valveHtml()}
+  <p class="note" style="margin-top:14px">Click any piece of equipment in the model or the inventory for its specs and site photos. Use Moat to look down the west side. ${EQ.reduce((n,e)=>n+e.photos.length,0)} photos are attached.</p>`;wireValves();
+}
+function show(id){
+  const e=byId[id]; if(!e){overview();return}
+  curSel=id;
+  panel.innerHTML=`<button class="back" id="bk">← ${LAY==='new'?'What changes':'Site overview'}</button><p class="k">${esc(e.kind)}</p><h2>${esc(e.id)}</h2><p>${LAY==='new'&&e.descNew?esc(e.desc)+' <b>'+esc(e.descNew)+'</b>':esc(e.desc)}</p>
+  <dl>${e.specs.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  ${id in VST.cur?valveHtml(id):''}
+  ${e.photos.length?`<div class="gal">${e.photos.map((p,i)=>`<button class="th" data-i="${i}"><img loading="lazy" src="${esc(p.t)}" alt="${esc(e.id+' '+p.c)}"><span>${esc(p.c)}</span></button>`).join('')}</div>`:`<div class="none">No site photos for this item yet.</div>`}`;
+  $('#bk').onclick=()=>select(null);
+  panel.querySelectorAll('.th').forEach(b=>b.onclick=()=>openLb(e,+b.dataset.i));wireValves();
+}
+let lbE=null,lbI=0;
+function openLb(e,i){lbE=e;lbI=i;drawLb();$('#lb').hidden=false;$('#lbX').focus()}
+function drawLb(){const p=lbE.photos[lbI];$('#lbImg').src=p.f;$('#lbImg').alt=lbE.id+' '+p.c;$('#lbCap').textContent=`${lbE.id} · ${p.c} (${lbI+1}/${lbE.photos.length})`}
+const stepLb=d=>{lbI=(lbI+d+lbE.photos.length)%lbE.photos.length;drawLb()};
+$('#lbPrev').onclick=()=>stepLb(-1);$('#lbNext').onclick=()=>stepLb(1);$('#lbX').onclick=()=>{$('#lb').hidden=true};
+document.addEventListener('keydown',ev=>{if($('#lb').hidden)return;if(ev.key==='Escape')$('#lb').hidden=true;if(ev.key==='ArrowLeft')stepLb(-1);if(ev.key==='ArrowRight')stepLb(1)});
+
+/* ---------- inventory table ---------- */
+const ORDER=['well','sep','tank','pump','bp','comp','meter','load','ht','v14'];
+$('#inv tbody').innerHTML=[...EQ].sort((a,b)=>ORDER.indexOf(a.cat)-ORDER.indexOf(b.cat)).map(e=>`<tr class="row" data-id="${esc(e.id)}" tabindex="0"><td><b>${esc(e.id)}</b></td><td>${esc(e.type)}</td><td>${esc(e.size)}</td><td class="n">${esc(e.cap)}</td><td>${esc(e.serves)}</td></tr>`).join('');
+$('#inv tbody').querySelectorAll('tr').forEach(r=>{const go=()=>{select(r.dataset.id);$('#view').scrollIntoView({behavior:'smooth',block:'center'})};r.onclick=go;r.onkeydown=ev=>{if(ev.key==='Enter')go()}});
+
+let select=id=>show(id), goView=()=>{}, applyLayout=()=>{overview()};
+function setLay(L){LAY=L;$('#lyCur').setAttribute('aria-pressed',L==='cur');$('#lyNew').setAttribute('aria-pressed',L==='new');applyLayout(L)}
+$('#lyCur').onclick=()=>setLay('cur');$('#lyNew').onclick=()=>setLay('new');
+overview();
+if(!window.THREE||!THREE.OrbitControls||!THREE.CSS2DRenderer){ $('#load').textContent='The 3D library could not load. The inventory and photos below still work.'; }
+
+/* ---------- 3D ---------- */
+if(window.THREE&&THREE.OrbitControls&&THREE.CSS2DRenderer){
+const view=$('#view');
+const scene=new THREE.Scene();
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+view.prepend(renderer.domElement);
+const l2=new THREE.CSS2DRenderer();l2.domElement.className='l2d';view.insertBefore(l2.domElement,renderer.domElement.nextSibling);
+const camera=new THREE.PerspectiveCamera(40,1,1,3000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.08;controls.minDistance=12;controls.maxDistance=650;
+$('#load').remove();
+
+scene.add(new THREE.HemisphereLight(0xeaf2ff,0x6b6248,.75));
+const sun=new THREE.DirectionalLight(0xfff4e0,1.05);sun.position.set(-120,220,-60);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-190,right:150,top:150,bottom:-150,near:10,far:600});sun.target.position.set(-20,0,75);
+scene.add(sun,sun.target);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.78,metalness:.04},o));
+const mat={grass:M('#7f9150',{roughness:1}),dirt:M('#a39a86',{roughness:1}),pad:M('#9b978d',{roughness:1}),berm:M('#8d7b5b',{roughness:1}),oil:M('#cfbf98',{roughness:.6}),fg:M('#2e8a7b',{roughness:.45}),sep:M('#d8caa4',{roughness:.55}),rust:M('#6b4430',{roughness:.85}),steel:M('#8a9099',{metalness:.3,roughness:.5}),dark:M('#2b2d31'),olive:M('#4b5340'),blue:M('#2f5d9e',{roughness:.5}),white:M('#eceae4',{roughness:.5}),black:M('#1d1f22'),red:M('#c0302a'),conc:M('#b9b5ab',{roughness:1}),gray:M('#9aa3ad',{roughness:.6}),slate:M('#3b4552'),green:M('#3f7d3a'),panelc:M('#1c2a4a',{metalness:.4,roughness:.3}),yel:M('#e5b419'),hose:M('#cfd3d8',{roughness:.6}),eq:M('#2c3446'),vblue:M('#3d8bff',{emissive:'#3d8bff',emissiveIntensity:.35}),liner:M('#24272c',{roughness:.55,metalness:.05}),vopen:M('#1fa34a',{emissive:'#1fa34a',emissiveIntensity:.3}),vshut:M('#d33a2c',{emissive:'#d33a2c',emissiveIntensity:.3}),pshut:M('#7d828a',{roughness:.7})};
+const UP=new THREE.Vector3(0,1,0);
+const sh=m=>{m.castShadow=true;m.receiveShadow=true;return m};
+const box=(w,h,d,m,x=0,y=0,z=0)=>{const o=sh(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m));o.position.set(x,y,z);return o};
+const cyl=(r,h,m,x=0,y=0,z=0,s=32)=>{const o=sh(new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,s),m));o.position.set(x,y,z);return o};
+const unitCyl=new THREE.CylinderGeometry(1,1,1,10);
+function rod(a,b,r,m){const o=sh(new THREE.Mesh(unitCyl,m));setRod(o,a,b,r);return o}
+function setRod(o,a,b,r){const d=new THREE.Vector3().subVectors(b,a),L=d.length();o.position.copy(a).addScaledVector(d,.5);o.scale.set(r,L,r);o.quaternion.setFromUnitVectors(UP,d.normalize())}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const coneG=new THREE.ConeGeometry(.55,.7,16);
+function hourglass(x,y,z,m){const g=new THREE.Group();const a=sh(new THREE.Mesh(coneG,m));a.position.y=-.35;const b=sh(new THREE.Mesh(coneG,m));b.rotation.x=Math.PI;b.position.y=.35;g.add(a,b);g.position.set(x,y,z);return g}
+const valveG=new THREE.BoxGeometry(.8,.8,.8);
+const valve=(x,y,z,m)=>{const o=sh(new THREE.Mesh(valveG,m));o.position.set(x,y,z);return o};
+
+/* ground, dike, pad */
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat.grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.position.set(0,0,80);scene.add(ground);
+scene.add(box(75,.1,155,mat.dirt,37.5,.05,77.5));
+scene.add(box(55,PAD,135,mat.pad,37.5,PAD/2,77.5));
+[[37.5,1.25,75,2.5],[37.5,153.75,75,2.5],[1.25,77.5,2.5,155],[73.75,77.5,2.5,155]].forEach(([x,z,w,d])=>scene.add(box(w,1.75,d,mat.berm,x,.875,z)));
+scene.add(box(60,.08,24,mat.dirt,-24,.04,124));scene.add(box(56,.08,20,mat.dirt,20,.04,-9));
+
+/* labels */
+const labels=[],lblById={};
+function label(text,x,y,z,cls='lbl',parent=scene){const d=document.createElement('div');d.className=cls;d.textContent=text;const o=new THREE.CSS2DObject(d);o.position.set(x,y,z);parent.add(o);labels.push(o);return o}
+
+/* pickable equipment */
+const picks=[];
+function equip(id,g){g.userData.id=id;scene.add(g);picks.push(g);return g}
+
+/* tanks with front/back valves */
+EQ.filter(e=>e.cat==='tank').forEach(e=>{
+  const g=new THREE.Group();g.position.set(e.x,PAD,e.z);
+  const m=e.oil?mat.oil:mat.fg;
+  g.add(cyl(6,15,m,0,7.5,0,48));
+  g.add(cyl(6.08,.35,e.oil?mat.rust:mat.dark,0,.2,0,48));
+  g.add(cyl(6.06,.3,e.oil?M('#b9a982'):M('#256f63'),0,15.1,0,48));
+  g.add(box(1.1,.6,1.1,mat.steel,1.6,15.5,-1.5));g.add(cyl(.25,2.4,mat.steel,-2,16.4,1.8,10));
+  if(e.id==='L3 OT2'){g.add(valve(6.3,YLO-PAD,0,mat.red))}
+  else if(e.oil){g.add(valve(-6.3,YLO-PAD,0,mat.red));g.add(valve(6.3,YL-PAD+.2,0,mat.black))}
+  else{g.add(valve(-6.3,YB-PAD,0,mat.red));g.add(valve(6.3,2.1-PAD,0,mat.black))}
+  equip(e.id,g);lblById[e.id]=label(e.id,e.x,PAD+20.5,e.z);
+});
+
+/* separators: shell, heads, saddles, frame, relief, gas outlet, oil leg + water leg with float and hourglass dump */
+function mkSep(e){
+  const sz=e.g==='L3'?1:-1;
+  const g=new THREE.Group();g.position.set(e.x,PAD,e.z);
+  const shell=cyl(3,10,mat.sep,0,4.3,0,32);shell.rotation.x=Math.PI/2;g.add(shell);
+  [-5,5].forEach(z=>{const h=sh(new THREE.Mesh(new THREE.SphereGeometry(3,28,14),mat.sep));h.scale.set(1,1,.42);h.position.set(0,4.3,z);g.add(h)});
+  [-3,3].forEach(z=>g.add(box(4.6,2.2,.9,mat.sep,0,1.1,z)));
+  g.add(cyl(.4,2.6,mat.sep,0,8.4,-2,12));g.add(cyl(.55,1.2,mat.red,0,10,-2,12));
+  g.add(cyl(.42,.8,mat.sep,0,7.6,2,12));
+  [[-4.2,-7.4],[4.2,-7.4],[-4.2,7.4],[4.2,7.4]].forEach(([x,z])=>g.add(rod(V(x,0,z),V(x,9.5,z),.18,mat.rust)));
+  g.add(rod(V(-4.2,9.5,-7.4),V(4.2,9.5,-7.4),.18,mat.rust));g.add(rod(V(-4.2,9.5,7.4),V(4.2,9.5,7.4),.18,mat.rust));
+  g.add(rod(V(-4.2,9.5,-7.4),V(-4.2,9.5,7.4),.18,mat.rust));g.add(rod(V(4.2,9.5,-7.4),V(4.2,9.5,7.4),.18,mat.rust));
+  [-1.2,1.2].forEach((x,i)=>{
+    g.add(rod(V(x,3.2,sz*5.6),V(x,3.2,sz*6.6),.28,mat.sep));
+    g.add(rod(V(x,2.4,sz*6.6),V(x,8.5,sz*6.6),.28,mat.sep));
+    g.add(cyl(.55,2.4,mat.sep,x,4.4,sz*6.6,16));
+    g.add(box(.9,1.1,.7,mat.red,x+(i?.75:-.75),4.6,sz*6.75));
+    g.add(hourglass(x,9.15,sz*6.6,mat.dark));
+  });
+  /* two Kimray valves (the Ks) on the gas outlet run west of the frame: body, diaphragm dome, spring housing */
+  [-5,-6.4].forEach(x=>{g.add(box(.9,.8,.8,mat.dark,x,8.6,2));g.add(cyl(.18,.5,mat.dark,x,9.2,2,10));
+    const d=sh(new THREE.Mesh(new THREE.SphereGeometry(.75,20,10,0,Math.PI*2,0,Math.PI/2),mat.gray));d.scale.y=.5;d.position.set(x,9.45,2);g.add(d);
+    g.add(cyl(.76,.12,mat.gray,x,9.45,2,20));g.add(cyl(.2,.7,mat.steel,x,9.95,2,10))});
+  equip(e.id,g);label(e.id,e.x,PAD+13,e.z);
+}
+EQ.filter(e=>e.cat==='sep').forEach(mkSep);
+
+/* pumps & skids */
+function mkPump(e){const g=new THREE.Group();g.position.set(e.x,PAD,e.z);g.add(box(3,.4,5.5,mat.rust,0,.2,0));
+  const mo=cyl(.95,2.6,mat.blue,0,1.4,1,20);mo.rotation.x=Math.PI/2;g.add(mo);const pu=cyl(.75,1.6,mat.steel,0,1.3,-1.2,16);pu.rotation.x=Math.PI/2;g.add(pu);
+  equip(e.id,g);label(e.id,e.x,PAD+4.5,e.z)}
+function mkBP(e){const g=new THREE.Group();g.position.set(e.x,PAD,e.z);g.add(box(5.5,.9,4.5,mat.black,0,.45,0));
+  const t=cyl(1.7,4.6,mat.white,0,3.1,-.4,24);t.rotation.z=Math.PI/2;g.add(t);g.add(box(4,.3,.3,mat.steel,0,1.3,-1.4));g.add(box(4,.3,.3,mat.steel,0,1.3,.6));
+  const mo=cyl(.6,1.6,mat.blue,1.2,1.4,1.5,16);mo.rotation.z=Math.PI/2;g.add(mo);equip(e.id,g);label(e.id,e.x,PAD+6.5,e.z)}
+EQ.filter(e=>e.cat==='pump').forEach(mkPump);EQ.filter(e=>e.cat==='bp').forEach(mkBP);
+[83.6,118.3].forEach(z=>{scene.add(cyl(.35,2.2,mat.black,15,PAD+.6,z+.9,12))});
+
+/* compressor */
+{const e=byId['L2 Comp'],g=new THREE.Group();g.position.set(e.x,0,e.z);
+ g.add(box(12.6,.9,19.6,mat.conc,0,.45,0));g.add(box(10,.8,17,mat.slate,0,1.3,1));
+ g.add(box(6.5,4.6,8.5,mat.slate,0,4,3.5));g.add(box(5,3,5,mat.gray,0,3.2,-2));
+ g.add(box(11.4,9,4,mat.gray,0,5.4,-7.4));const fan=cyl(3.6,.3,mat.dark,0,7,-9.5,32);fan.rotation.x=Math.PI/2;g.add(fan);
+ g.add(cyl(.5,7,mat.dark,2.6,9.5,5,12));
+ g.add(box(5,1.2,4,mat.green,9.5,.6,6));[[8,4.5],[11,4.5],[8,7.5],[11,7.5]].forEach(([x,z])=>g.add(rod(V(x,1.2,z),V(x,4.6,z),.15,mat.steel)));
+ const ot=cyl(1.5,4,mat.blue,9.5,5.9,6,24);ot.rotation.z=Math.PI/2;g.add(ot);
+ equip(e.id,g);label(e.id,e.x,11.5,e.z);}
+
+/* meters, #14, HT */
+const MX=[9.8,17.1,24.7,33];
+{const g=new THREE.Group();MX.forEach(x=>{g.add(box(1,1.4,1.4,mat.steel,x,3,4.6));g.add(cyl(.5,.5,mat.dark,x,3.9,4.6,12));g.add(rod(V(x,0,4.6),V(x,2.3,4.6),.15,mat.steel))});
+ g.add(rod(V(37,0,5.5),V(37,7,5.5),.15,mat.steel));const pn=box(3.2,.15,2.2,mat.panelc,37,7.4,5.5);pn.rotation.x=.55;g.add(pn);g.add(box(1.4,1.8,.9,mat.gray,37,3.6,6.1));
+ equip('Meters',g);label('Gas meters (moat)',21,6.5,4.6);}
+/* L2 buyback meter, right of the L2 compressor */
+{const g=new THREE.Group();g.add(box(1,1.4,1.4,mat.steel,-4.5,3,8));g.add(cyl(.5,.5,mat.dark,-4.5,3.9,8,12));g.add(rod(V(-4.5,0,8),V(-4.5,2.3,8),.15,mat.steel));equip('L2 Gas',g);label('L2 gas line',-4.5,6,8)}
+function mkVert(e,r,h,m){const g=new THREE.Group();g.position.set(e.x,0,e.z);g.add(box(r*2.6,.5,r*2.6,mat.conc,0,.25,0));g.add(cyl(r,h,m,0,h/2+1.2,0,28));
+  const cap=sh(new THREE.Mesh(new THREE.SphereGeometry(r,24,12,0,Math.PI*2,0,Math.PI/2),m));cap.scale.y=.4;cap.position.y=h+1.2;g.add(cap);
+  [0,1,2].forEach(i=>{const a=i*2.1;g.add(rod(V(Math.cos(a)*r*.8,0,Math.sin(a)*r*.8),V(Math.cos(a)*r*.8,1.4,Math.sin(a)*r*.8),.15,mat.steel))});return g}
+{const e=byId['HT'],g=mkVert(e,2,20,mat.sep);g.add(cyl(.45,6,mat.dark,1.2,23.5,0,12));g.add(box(1.4,1.4,1.4,mat.red,0,4,-2.2));equip('HT',g);label('HT',e.x,25,e.z)}
+label('Gas sales →',-46,5.5,-12,'lbl f');
+label('75 ft',37.5,2.5,158,'lbl f');label('155 ft',78,2.5,77.5,'lbl f');
+
+/* load connections (truck side) and water-line stands on the pad */
+const OILZ=[74.2,109.4,127.6],WATZ=[75.8,111.4];
+{const g=new THREE.Group();OILZ.forEach(z=>{g.add(cyl(.5,2.6,mat.steel,-6.4,1.3,z,12));g.add(cyl(.62,.5,mat.yel,-6.4,2.8,z,12))});
+ WATZ.forEach(z=>{g.add(cyl(.45,2.2,mat.steel,13.5,PAD+.6,z,12));g.add(cyl(.55,.4,mat.yel,13.5,PAD+1.8,z,12))});
+ equip('Load lines',g);label('Load lines',-6.4,5,101)}
+
+/* pumpjacks */
+const jacks=[];
+function mkWell(e,ph){
+  const g=new THREE.Group();g.position.set(e.x,0,e.z+13);g.rotation.y=Math.PI/2;
+  g.add(box(24,.8,5,mat.conc,0,.4,0));g.add(box(22,.6,3.4,mat.olive,0,1.1,0));
+  [[-2.4,1.9],[-2.4,-1.9],[2.4,1.9],[2.4,-1.9]].forEach(([x,z])=>g.add(rod(V(x,1.2,z),V(0,13,0),.3,mat.olive)));
+  const beam=new THREE.Group();beam.position.set(0,13,0);g.add(beam);
+  beam.add(box(22.5,1.2,.9,mat.olive,1,0,0));
+  const hh=sh(new THREE.Mesh(new THREE.CylinderGeometry(4.4,4.4,1.3,24,1,false,Math.PI*.15,Math.PI*.7),mat.olive));hh.rotation.x=Math.PI/2;hh.position.set(9,-.4,0);beam.add(hh);
+  beam.add(box(1,.8,3.6,mat.olive,-9.5,-.3,0));
+  g.add(box(3.4,4.4,2.6,mat.olive,-9,3.6,0));g.add(box(3,2,2.4,mat.dark,-14,2.2,0));
+  const crank=new THREE.Group();crank.position.set(-9,5.3,0);g.add(crank);
+  [-1.6,1.6].forEach(z=>{crank.add(box(6.2,.7,.35,mat.dark,-1.2,0,z));crank.add(box(2.6,2.6,.6,mat.dark,-3.4,0,z))});
+  const pit=[-1.7,1.7].map(z=>{const p=rod(V(0,0,0),V(0,1,0),.2,mat.dark);p.userData.z=z;g.add(p);return p});
+  const rodM=rod(V(0,0,0),V(0,1,0),.09,mat.steel);g.add(rodM);
+  g.add(cyl(.55,2.6,mat.steel,13,1.3,0,14));g.add(box(1.6,.7,.7,mat.red,13,2.4,0));g.add(cyl(.35,1.8,mat.steel,13,3.4,0,12));
+  equip(e.id,g);label(e.id,e.x,21,e.z+6,'lbl w');
+  jacks.push({beam,crank,pit,rodM,ph});
+}
+EQ.filter(e=>e.cat==='well').forEach((e,i)=>mkWell(e,i*1.3));
+function poseJack(j,t){
+  const a=t*1.5+j.ph, th=-Math.asin(2.6*Math.sin(a)/9.5);
+  j.beam.rotation.z=th;j.crank.rotation.z=a;
+  const c=Math.cos(th),s=Math.sin(th);
+  const rear=(x,y)=>V(x*c-y*s,13+x*s+y*c,0);
+  j.pit.forEach(p=>{const pin=V(-9+Math.cos(a)*2.4,5.3+Math.sin(a)*2.4,p.userData.z);const r=rear(-9.5,-.4);r.z=p.userData.z;setRod(p,pin,r,.2)});
+  const top=rear(12.9,-3.6);top.x=13;setRod(j.rodM,V(13,4.2,0),top,.09);
+}
+
+/* ---------- piping (rebuilt per layout) ---------- */
+const flowMat={},stripeTex={};
+Object.entries(FLOW).forEach(([k,f])=>{const cv=document.createElement('canvas');cv.width=4;cv.height=64;const x=cv.getContext('2d');x.fillStyle=f.c;x.fillRect(0,0,4,64);x.fillStyle='rgba(255,255,255,.55)';x.fillRect(0,0,4,18);
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;stripeTex[k]=t;flowMat[k]=M(f.c,{roughness:.5})});
+const REAL={hose:mat.hose,eq:mat.eq};
+const pipeGroup=new THREE.Group();scene.add(pipeGroup);
+let segs=[],flowOn=true,layLabels=[];
+const jointG={};
+function pipe(pts,type,r=.3){
+  const v=pts.map(p=>V(p[0],p[1],p[2])),real=REAL[type]||mat.rust,out=[];
+  for(let i=0;i<v.length-1;i++){const L=v[i].distanceTo(v[i+1]);if(L<.01)continue;
+    const tex=stripeTex[type].clone();tex.needsUpdate=true;tex.repeat.set(1,Math.max(1,L/4));
+    const fm=new THREE.MeshStandardMaterial({map:tex,roughness:.5,emissive:FLOW[type].c,emissiveIntensity:.12});
+    const m=rod(v[i],v[i+1],r,fm);m.userData={real,flow:fm,tex};pipeGroup.add(m);segs.push(m);out.push(m)}
+  const jg=jointG[r]||(jointG[r]=new THREE.SphereGeometry(r*1.12,10,8));
+  for(let i=1;i<v.length-1;i++){const j=sh(new THREE.Mesh(jg,flowMat[type]));j.position.copy(v[i]);j.userData={real,flow:flowMat[type]};pipeGroup.add(j);segs.push(j);out.push(j)}
+  return out;
+}
+let valveObjs={};
+const torG=new THREE.TorusGeometry(.75,.13,8,24);
+function mkValve(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.add(box(1,1,1,mat.dark,0,PAD+16,0));g.add(cyl(.12,1.7,mat.steel,0,T+.6,0,8));
+  const w=sh(new THREE.Mesh(torG,mat.vopen));w.rotation.x=Math.PI/2;w.position.y=T+1.45;g.add(w);[0,1].forEach(i=>{const sp=box(1.4,.1,.1,mat.steel,0,T+1.45,0);sp.rotation.y=i*Math.PI/2;g.add(sp)});g.userData.wheel=w;return g}
+function paintValve(n){const o=valveObjs[n];if(!o)return;const open=VST[LAY][n];o.v.userData.wheel.material=open?mat.vopen:mat.vshut;o.sg.forEach(s=>s.userData.closed=!open)}
+const SEPX=19.4,SZ=Object.fromEntries(SEPS.map(s=>[s.g,s.z])),OX=SEPX+5.6,WX=SEPX+4.8;
+const GL={L3:6.3,L2:7.1,N1:7.9,L1:8.7},TZ={L1:8.8,N1:8,L2:7.2,L3:6.4},GM={L1:33,N1:24.7,L2:17.1,L3:9.8};
+const PRODZ={N1:112,L2:113,L1:114,L3:115};
+const zn=g=>g==='L3'?SZ[g]+6.6:SZ[g]-6.6;
+let dropMap={};
+const dropOil=(x,z)=>{dropMap[x+','+z]=pipe([[x,T,z],[x,PAD+15.3,z]],'oil')};
+const dropWat=(x,z)=>pipe([[x,T,z],[x,PAD+15.3,z]],'water');
+
+function buildPipes(L){
+  segs.forEach(s=>{if(s.userData.tex){s.userData.tex.dispose();s.userData.flow.dispose()}});
+  pipeGroup.clear();segs=[];layLabels.forEach(l=>{l.parent&&l.parent.remove(l);const i=labels.indexOf(l);if(i>=0)labels.splice(i,1)});layLabels=[];
+  dropMap={};
+  const NEW=L==='new',ll=(...a)=>{const o=label(...a);layLabels.push(o);o.visible=lblOn;return o};
+  /* production lines: wells -> moat (current) or outside the dike (redesign) -> jumper over gas lanes -> separator */
+  const PL=NEW?{L1:-3.5,N1:-2.7,L2:-1.9,L3:-1.1}:{L1:2.9,N1:3.7,L2:4.5,L3:5.3};
+  WELLS.forEach(w=>{const z=PRODZ[w.g],lx=PL[w.g],sz=SZ[w.g];
+    pipe([[w.x,3,118],[w.x,YM,118],[w.x,YM,z],[lx,YM,z],[lx,YM,sz],[lx,3.6,sz],[12.4,3.6,sz],[12.4,YP,sz],[16.6,YP,sz]],'prod',.35)});
+  /* gas: top outlet -> moat lane right behind the production lines -> north to its meter -> sales header */
+  ['L1','N1','L2','L3'].forEach(g=>{const sz=SZ[g]+2,gl=GL[g],tz=TZ[g],gm=GM[g];
+    pipe([[SEPX,PAD+8,sz],[SEPX,PAD+8.6,sz],[gl,PAD+8.6,sz],[gl,YM,sz],[gl,YM,tz],[gm,YM,tz],[gm,3,tz],[gm,3,-12]],'gas',.3)});
+  pipe([[-6,3,-12],[38,3,-12]],'gas',.45);pipe([[-6,3,-12],[-50,3,-12]],'gas',.45);
+  pipe([[-9,3,2],[-9,3,-12]],'gas',.3);
+  pipe([[-4.5,3,-12],[-4.5,3,105],[-108.5,3,105],[-108.5,3,118],[-106.6,3,118]],'gas',.25);
+  /* oil legs: dump -> over -> down outside the frame -> east -> up and across the tank tops */
+  const oilLeg=g=>[[SEPX-1.2,PAD+9.85,zn(g)],[SEPX-1.2,PAD+10.75,zn(g)],[OX,PAD+10.75,zn(g)],[OX,YO,zn(g)]];
+  const watLeg=g=>[[SEPX+1.2,PAD+9.85,zn(g)],[SEPX+1.2,PAD+10,zn(g)],[WX,PAD+10,zn(g)],[WX,Y,zn(g)]];
+  pipe([...oilLeg('L1'),[OX,YO,34],[48,YO,34],[48,T,34],[OTX,T,34]],'oil');pipe([[OTX,T,34],[OTX,T,31.1]],'oil');pipe([[OTX,T,34],[OTX,T,48.7]],'oil');dropOil(OTX,31.1);dropOil(OTX,48.7);
+  pipe([...oilLeg('N1'),[OX,YO,56.6],[48,YO,56.6],[48,T,56.6],[OTX,T,56.6],[OTX,T,83.9]],'oil');dropOil(OTX,66.3);dropOil(OTX,83.9);
+  pipe([...oilLeg('L2'),[OX,YO,108.3],[48,YO,108.3],[48,T,108.3],[OTX,T,108.3]],'oil');pipe([[OTX,T,108.3],[OTX,T,101.5]],'oil');pipe([[OTX,T,108.3],[OTX,T,119.1]],'oil');dropOil(OTX,101.5);dropOil(OTX,119.1);
+  pipe([...oilLeg('L3'),[OX,YO,136.7],[31.2,YO,136.7],[31.2,T,136.7],[38.6,T,136.7],[OTX,T,136.7]],'oil');dropOil(38.6,136.7);dropOil(OTX,136.7);
+  /* water legs: dump -> under the oil and bottoms lines -> riser -> header across the water-tank tops */
+  pipe([...watLeg('L1'),[WX,Y,38.5],[WTX,Y,38.5],[WTX,T,38.5]],'water');
+  pipe([...watLeg('N1'),[WX,Y,58.8],[WTX,Y,58.8],[WTX,T,58.8]],'water');
+  pipe([...watLeg('L2'),[WX,Y,93],[WTX,Y,93],[WTX,T,93]],'water');
+  pipe([...watLeg('L3'),[30.8,Y,zn('L3')],[30.8,Y,129.3],[WTX,Y,129.3],[WTX,T,129.3]],'water');
+  pipe([[WTX,T,38.5],[WTX,T,129.3]],'water');
+  valveObjs={};OTV.forEach(([n,x,z])=>{const sg=dropMap[x+','+z]||[],v=mkValve(x,z);v.userData.valve=n;pipeGroup.add(v);valveObjs[n]={sg,v};paintValve(n)});
+  WTS.forEach(([n,z])=>{const sg=dropWat(WTX,z),v=mkValve(WTX,z);v.userData.valve=n;pipeGroup.add(v);valveObjs[n]={sg,v};paintValve(n)});
+  /* equalizers between neighbouring tanks */
+  const eqz=(x,a,b)=>pipe([[x,PAD+12.5,a+5.2],[x,PAD+12.5,b-5.2]],'eq',.25);
+  for(let i=0;i<6;i++)eqz(OTX+3,ROWS[i],ROWS[i+1]);
+  for(let i=1;i<5;i++){eqz(WTX+3,ROWS[i],ROWS[i+1]);if(NEW)pipeGroup.add(valve(WTX+3,PAD+12.5,(ROWS[i]+ROWS[i+1])/2,mat.vblue))}
+  pipe([[OTX-5.2,PAD+12.5,139.7],[38.6+5.2,PAD+12.5,139.7]],'eq',.25);
+  pipe([[41.9,PAD+12.5,124.3],[41.9,PAD+12.5,131.7]],'eq',.25);
+  /* load lines: oil line from truck connection to the front valves of the oil tanks */
+  OILZ.forEach(z=>pipe([[49.6,YLO,z],[10.6,YLO,z],[10.6,1,z],[-6,1,z]],'load',.35));
+  pipe([[49.6,YLO,31.1],[49.6,YLO,136.7]],'load',.3);ROWS.forEach(z=>pipe([[49.6,YLO,z],[50.9,YLO,z]],'load',.28));pipe([[49.6,YLO,136.7],[44.9,YLO,136.7]],'load',.28);
+  /* water lines to the back of the water tanks, light-gray hose tying the tanks together, transfer pumps to SWD */
+  WATZ.forEach(z=>pipe([[46.5,YL,z],[13.9,YL,z]],'load',.3));
+  pipe([[46.5,YL,66.3],[46.5,YL,83.9]],'load',.3);pipe([[46.5,YL,101.5],[46.5,YL,119.1]],'load',.3);[66.3,83.9,101.5,119.1].forEach(z=>pipe([[46.5,YL,z],[45,YL,z],[45,2.1,z]],'load',.28));
+  pipe([[45.4,2.1,101.5],[45.9,2.6,99],[46.6,2.6,92.7],[46.2,2.6,86.5],[46.5,1.7,84.6]],'hose',.22);
+  pipe([[46.2,2.6,86.5],[46.7,2.6,77],[46.2,2.6,70],[46.8,2.6,61],[46.3,2.6,53],[45.4,2.1,48.7]],'hose',.22);
+  pipe([[19,YL,75.8],[19,YL,81]],'load',.3);pipe([[17.4,YL,84.5],[15,YL,84.5]],'swd',.3);
+  pipe([[18.8,YL,111.4],[18.8,YL,115.6]],'load',.3);pipe([[17.3,YL,119.2],[15,YL,119.2]],'swd',.3);
+  /* bottoms line on the back of every oil tank -> BP1; BP1 west into the BP leg on the front of the water tanks; BP2 on the BP leg */
+  pipe([[64.4,YL,140],[64.4,YL,14],[61.6,YL,14]],'bp',.3);ROWS.forEach(z=>pipe([[63.7,YL,z],[64.4,YL,z]],'bp',.22));
+  pipe([[57.5,YL,13.6],[57.5,YB,14.6],[31.8,YB,14.6],[31.8,YB,136.7]],'bp',.25);
+  [48.7,66.3,83.9,101.5,119.1,136.7].forEach(z=>pipe([[31.8,YB,z],[32.4,YB,z]],'bp',.22));
+  pipe([[30.4,1.6,87.8],[31.8,1.6,87.8],[31.8,YB,87.8]],'bp',.25);
+  /* HT line */
+  pipe([[SEPX-2.6,Y,141.6],[SEPX-2.6,Y,160],[SEPX-2.6,3.5,160],[SEPX,3.5,160],[SEPX,3.5,162.2]],'prod',.35);
+  /* redesign: Z-leg L2 WT -> L3 WT */
+  if(NEW){pipe([[36.5,PAD+1.6,113.7],[36.5,PAD+1.6,111.6],[36.5,PAD+12.5,111.6],[36.5,PAD+12.5,106.9]],'water',.45);ll('Z-leg',33.5,PAD+14,110,'lbl c')}
+  ll(NEW?'Production lines (outside dike)':'Production + gas lines (moat)',NEW?-2.3:5.8,6,72,'lbl c');
+  if(NEW){ll('Gas lines (moat)',7.5,6,48,'lbl c');
+    /* liner around the edges: over the berm and down across the moat on all four sides */
+    [[5,77.5,10.2,155.2],[70,77.5,10.2,155.2],[37.5,5,75.2,10.2],[37.5,150,75.2,10.2]].forEach(([x,z,w,d])=>pipeGroup.add(box(w,.06,d,mat.liner,x,.14,z)));
+    [[37.5,1.25,75.4,2.7],[37.5,153.75,75.4,2.7],[1.25,77.5,2.7,155.4],[73.75,77.5,2.7,155.4]].forEach(([x,z,w,d])=>pipeGroup.add(box(w,1.8,d,mat.liner,x,.9,z)));
+    ll('Liner',70,3,60,'lbl c')}
+  lblById['L3 WT'].element.textContent=NEW?'L3 WT · catch':'L3 WT';
+  lblById['L2 WT'].element.textContent=NEW?'L2 WT · clean water':'L2 WT';
+  setFlow(flowOn);
+}
+
+/* selection ring */
+const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.18,72),new THREE.MeshBasicMaterial({color:0x2f6bff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
+ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);
+const bb=new THREE.Box3(),bs=new THREE.Vector3(),bc=new THREE.Vector3();
+select=id=>{show(id);const g=picks.find(p=>p.userData.id===id);
+  if(!g){ring.visible=false;return}
+  bb.setFromObject(g);bb.getSize(bs);bb.getCenter(bc);const r=Math.max(bs.x,bs.z)/2+1.6;ring.scale.set(r,r,r);ring.position.set(bc.x,(g.position.y||0)+.35,bc.z);ring.visible=true;};
+
+/* modes */
+applyValve=n=>{paintValve(n);setFlow(flowOn)};
+function setFlow(on){flowOn=on;segs.forEach(s=>s.material=s.userData.closed?mat.pshut:on?s.userData.flow:s.userData.real);$('#legend').hidden=!on;$('#tFlow').setAttribute('aria-pressed',on)}
+let lblOn=true;$('#tLbl').onclick=()=>{lblOn=!lblOn;labels.forEach(l=>l.visible=lblOn);$('#tLbl').setAttribute('aria-pressed',lblOn)};
+$('#tFlow').onclick=()=>setFlow(!flowOn);
+let anim=!matchMedia('(prefers-reduced-motion: reduce)').matches;$('#tAnim').setAttribute('aria-pressed',anim);
+$('#tAnim').onclick=()=>{anim=!anim;$('#tAnim').setAttribute('aria-pressed',anim)};
+applyLayout=L=>{buildPipes(L);ring.visible=false;overview()};
+buildPipes('cur');
+
+/* views */
+const VIEWS={iso:{p:[-105,125,225],t:[2,0,78]},plan:{p:[-5,360,70.01],t:[-5,0,70]},moat:{p:[-34,38,150],t:[10,2,70]},wells:{p:[-175,48,185],t:[-62,6,112]}};
+let tw=null;
+goView=(k,instant)=>{const v=VIEWS[k],sp=camera.position.clone(),st=controls.target.clone(),ep=V(...v.p),et=V(...v.t);
+  const asp=view.clientWidth/view.clientHeight,f=k==='moat'?1:asp<1.1?1.55:asp<1.5?1.2:1;ep.sub(et).multiplyScalar(f).add(et);
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));
+  if(instant){camera.position.copy(ep);controls.target.copy(et);return}tw={sp,st,ep,et,t0:performance.now()}};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>goView(b.dataset.v));
+
+/* picking */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+function hit(ev){const r=renderer.domElement.getBoundingClientRect();ptr.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+  const h=ray.intersectObjects([...picks,...Object.values(valveObjs).map(o=>o.v)],true)[0];if(!h)return null;let o=h.object;while(o&&!o.userData.id&&!o.userData.valve)o=o.parent;return o||null}
+renderer.domElement.addEventListener('pointerdown',ev=>{down=[ev.clientX,ev.clientY]});
+renderer.domElement.addEventListener('pointerup',ev=>{if(down&&Math.hypot(ev.clientX-down[0],ev.clientY-down[1])<6){const o=hit(ev);if(o&&o.userData.valve)toggleValve(o.userData.valve);else select(o?o.userData.id:null)}down=null});
+let hv=0;renderer.domElement.addEventListener('pointermove',ev=>{if(ev.buttons||hv)return;hv=requestAnimationFrame(()=>{hv=0;renderer.domElement.style.cursor=hit(ev)?'pointer':'grab'})});
+
+/* theme + size */
+function theme(){const c=getComputedStyle(view).backgroundColor;scene.background=new THREE.Color(c);scene.fog=new THREE.Fog(c,520,1300)}
+theme();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);l2.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(view);size();goView('iso',true);
+
+/* loop */
+const cmp=$('#cmp');let last=performance.now(),TT=0;
+jacks.forEach(j=>poseJack(j,0));
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(tw){const k=Math.min(1,(now-tw.t0)/900),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;camera.position.lerpVectors(tw.sp,tw.ep,e);controls.target.lerpVectors(tw.st,tw.et,e);if(k>=1)tw=null}
+  if(anim){TT+=dt;jacks.forEach(j=>poseJack(j,TT));if(flowOn)segs.forEach(s=>{if(s.userData.tex)s.userData.tex.offset.y-=dt*.7})}
+  if(ring.visible)ring.material.opacity=.65+.3*Math.sin(now/260);
+  controls.update();cmp.style.transform=`rotate(${controls.getAzimuthalAngle()*180/Math.PI}deg)`;
+  renderer.render(scene,camera);l2.render(scene,camera)}
+requestAnimationFrame(loop);
+}
+}
+</script>
+
+</body>
+</html>
